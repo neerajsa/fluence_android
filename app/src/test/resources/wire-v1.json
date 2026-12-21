@@ -1,0 +1,61 @@
+{
+  "launchRequest": {
+    "targetLanguageTag": "ko-KR",
+    "uiLanguageTag": "en-US",
+    "difficulty": 4,
+    "interactionStyle": "supportive",
+    "scenarioSource": "preset",
+    "scenarioSlug": "cafe-order"
+  },
+  "launch": {
+    "sessionId": "fixture-session",
+    "assistantOpeningUtterances": [{"languageTag": "ko-KR", "text": "안녕하세요."}],
+    "assistantAudio": []
+  },
+  "turn": {
+    "turnPayload": {
+      "id": "fixture-turn",
+      "sessionId": "fixture-session",
+      "turnIndex": 1,
+      "createdAt": "2026-01-01T00:00:00Z",
+      "userUtterance": {"languageTag": "ko-KR", "text": "아메리카노 한 잔 주세요."},
+      "userTranslation": {"languageTag": "en-US", "text": "One Americano, please."},
+      "corrections": [],
+      "assistantUtterances": [{"languageTag": "ko-KR", "text": "네."}],
+      "assistantAudio": [],
+      "audio": {"userRecording": {
+        "id": "fixture-recording",
+        "languageTag": "ko-KR",
+        "mimeType": "audio/wav",
+        "storagePath": "fixture/turn.wav",
+        "source": "uploaded",
+        "playbackUrl": "/api/audio/fixture/turn.wav",
+        "durationMs": 1000
+      }},
+      "feedbackSummary": null
+    }
+  },
+  "hint": {"hint": {"level": 1, "kind": "goal", "title": "Order a drink", "content": "Name your drink."}, "hasMore": true},
+  "feedback": {
+    "scores": {"accuracy": 8, "fluency": 7, "pronunciation": null, "appropriateness": 9},
+    "highlights": [{"label": "Register", "score": 9, "detail": "Polite request."}],
+    "insight": "Your request was clear.",
+    "practiceDrill": "Try a different drink.",
+    "listenUrl": null,
+    "pronunciationAssessment": null
+  },
+  "complete": {"status": "report_pending", "pollAfterMs": 1000},
+  "pending": {"status": "report_pending", "pollAfterMs": 1000},
+  "completed": {
+    "status": "completed",
+    "report": {
+      "overall": {"label": "Good start", "score": 78, "summary": {"text": "You placed an order."}},
+      "rubric": [{"category": "Accuracy", "score": 80, "rationale": {"text": "Clear request."}}],
+      "strengths": [{"text": "Polite register."}],
+      "growthAreas": [{"text": "Vary the order."}],
+      "nextSteps": [{"text": "Ask for a recommendation."}],
+      "sessionExamples": []
+    }
+  },
+  "error": {"error": "Session not found."}
+}
