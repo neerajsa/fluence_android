@@ -58,6 +58,14 @@ class FluenceApi(client: OkHttpClient, private val base: HttpUrl) {
     suspend fun feedback(turnId: String): Feedback = call("turns", turnId, "feedback", body = emptyBody)
     suspend fun complete(sessionId: String): CompleteResponse = call("sessions", sessionId, "complete", body = emptyBody)
     suspend fun report(sessionId: String): ReportResponse = call("report", sessionId)
+    suspend fun reviewQueue(): ReviewQueue = call("review", "queue")
+    suspend fun enrollVocabulary(entry: VocabularyEntry, sessionId: String): ReviewItemResponse =
+        call("review", "items", body = wireJson.encodeToString(ReviewEnrollment(entry, sessionId)).toRequestBody(jsonType))
+    suspend fun gradeReview(itemId: String, grade: ReviewGrade): ReviewItemResponse =
+        call("review", "items", itemId, "grade", body = wireJson.encodeToString(ReviewGrading(grade)).toRequestBody(jsonType))
+    suspend fun mistakes(): MistakeList = call("mistakes")
+    suspend fun enrollMistake(mistakeId: String): ReviewItemResponse =
+        call("mistakes", mistakeId, "review", body = emptyBody)
 
     fun playbackUrl(path: String): HttpUrl? {
         val resolved = base.resolve(path) ?: return null

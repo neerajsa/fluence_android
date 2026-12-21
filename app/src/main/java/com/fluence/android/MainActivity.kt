@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -48,6 +49,9 @@ import com.fluence.android.ui.practice.PracticeScreen
 import com.fluence.android.ui.practice.PracticeViewModel
 import com.fluence.android.ui.report.ReportScreen
 import com.fluence.android.ui.report.ReportViewModel
+import com.fluence.android.ui.review.MistakeLogScreen
+import com.fluence.android.ui.review.ReviewScreen
+import com.fluence.android.ui.review.ReviewViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,7 +84,30 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
             ScreenFrame("Fluence", action = {
                 TextButton(enabled = !state.loading, onClick = { nav.navigate("history") }) { Text("History") }
                 TextButton(enabled = !state.loading, onClick = { nav.navigate("settings") }) { Text("Settings") }
-            }) { LaunchScreen(state, launch::launch) }
+            }) {
+                Row(Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(enabled = !state.loading, onClick = { nav.navigate("review") }) { Text("Review") }
+                    TextButton(enabled = !state.loading, onClick = { nav.navigate("mistakes") }) { Text("Mistake log") }
+                }
+                LaunchScreen(state, launch::launch)
+            }
+        }
+        composable("review") {
+            val model = viewModel { ReviewViewModel(launch::serverApi) }
+            ScreenFrame("Vocabulary review", onBack = { nav.popBackStack() }) { ReviewScreen(model) }
+        }
+        composable("mistakes") {
+            ScreenFrame("Mistake log", onBack = { nav.popBackStack() }) {
+                MistakeLogScreen(launch::serverApi) { nav.navigate("mistake-report/${Uri.encode(it)}") }
+            }
+        }
+        composable("mistake-report/{sessionId}") { entry ->
+            val back: () -> Unit = { nav.popBackStack() }
+            val sessionId = checkNotNull(entry.arguments?.getString("sessionId"))
+            val model = viewModel { ReportViewModel(launch::serverApi, sessionId) }
+            ScreenFrame("Report card", onBack = back) {
+                ReportScreen(model, emptyList(), initialDelay = 0, home = back, exitLabel = "Back to mistake log")
+            }
         }
         composable("history") {
             val model = viewModel { HistoryViewModel(launch::serverApi) }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import com.fluence.android.data.api.FluenceApi
 import com.fluence.android.data.api.Report
 import com.fluence.android.data.api.ReportResponse
+import com.fluence.android.data.api.VocabularyEntry
 import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,5 +35,9 @@ class ReportViewModel(private val serverApi: () -> FluenceApi, private val sessi
         } catch (error: IOException) {
             mutable.value = ReportState(error = error.message ?: "Could not load the report.")
         }
+    }
+
+    suspend fun enrollVocabulary(entry: VocabularyEntry) {
+        serverApi().enrollVocabulary(entry, sessionId)
     }
 }
