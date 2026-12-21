@@ -44,6 +44,8 @@ class FluenceApi(client: OkHttpClient, private val base: HttpUrl) {
 
     suspend fun listSessions(): SessionListResponse = call("sessions")
 
+    suspend fun getSessionDetail(sessionId: String): SessionDetailResponse = call("sessions", sessionId)
+
     suspend fun turn(sessionId: String, wav: WavClip): TurnResponse = call(
         "sessions", sessionId, "turns", body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("audioFile", "turn.wav", wav.bytes.toRequestBody(wavType))

@@ -33,10 +33,11 @@ import com.fluence.android.ui.review.rememberEnrollment
 @Composable
 fun ReportScreen(
     model: ReportViewModel,
-    vocabulary: List<VocabularyEntry>,
+    fallbackVocabulary: List<VocabularyEntry>,
     initialDelay: Long,
     home: () -> Unit,
     exitLabel: String = "Return to scenarios",
+    loadSessionVocabulary: Boolean = false,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val enrollment = rememberEnrollment(model, model::enrollVocabulary)
@@ -47,6 +48,12 @@ fun ReportScreen(
             model.poll(initialDelay)
         }
     }
+    LaunchedEffect(lifecycle, model, loadSessionVocabulary) {
+        if (loadSessionVocabulary) {
+            lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { model.loadVocabulary() }
+        }
+    }
+    val vocabulary = state.vocabulary ?: fallbackVocabulary
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

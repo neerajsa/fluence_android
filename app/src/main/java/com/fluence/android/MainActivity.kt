@@ -28,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +42,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.fluence.android.data.api.SessionStatus
 import com.fluence.android.ui.history.HistoryScreen
 import com.fluence.android.ui.history.HistoryViewModel
 import com.fluence.android.ui.launch.LaunchScreen
@@ -52,6 +54,7 @@ import com.fluence.android.ui.report.ReportViewModel
 import com.fluence.android.ui.review.MistakeLogScreen
 import com.fluence.android.ui.review.ReviewScreen
 import com.fluence.android.ui.review.ReviewViewModel
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +82,7 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
     NavHost(navController = nav, startDestination = "launch") {
         composable("launch") {
             LaunchedEffect(state.active) {
-                if (state.active != null) nav.navigate("practice")
+                if (state.active != null && nav.currentDestination?.route == "launch") nav.navigate("practice")
             }
             ScreenFrame("Fluence", action = {
                 TextButton(enabled = !state.loading, onClick = { nav.navigate("history") }) { Text("History") }
@@ -106,18 +109,37 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
             val sessionId = checkNotNull(entry.arguments?.getString("sessionId"))
             val model = viewModel { ReportViewModel(launch::serverApi, sessionId) }
             ScreenFrame("Report card", onBack = back) {
-                ReportScreen(model, emptyList(), initialDelay = 0, home = back, exitLabel = "Back to mistake log")
+                ReportScreen(model, emptyList(), initialDelay = 0, home = back,
+                    exitLabel = "Back to mistake log", loadSessionVocabulary = true)
             }
         }
         composable("history") {
             val model = viewModel { HistoryViewModel(launch::serverApi) }
             val history by model.state.collectAsStateWithLifecycle()
+            val scope = rememberCoroutineScope()
+            val openReport: (String) -> Unit = { id -> nav.navigate("history/report/${Uri.encode(id)}") }
             LifecycleResumeEffect(model) {
                 model.refresh()
                 onPauseOrDispose {}
             }
             ScreenFrame("Session history", onBack = { nav.popBackStack() }) {
-                HistoryScreen(history, model::refresh) { id -> nav.navigate("history/report/${Uri.encode(id)}") }
+                HistoryScreen(history, model::refresh, resume = { id ->
+                    scope.launch {
+                        model.resume(id) { detail ->
+                            if (nav.currentDestination?.route != "history") return@resume
+                            when (detail.session.status) {
+                                SessionStatus.ACTIVE -> {
+                                    launch.resume(detail)
+                                    nav.navigate("practice")
+                                }
+                                SessionStatus.REPORT_PENDING, SessionStatus.COMPLETED -> {
+                                    model.refresh()
+                                    openReport(detail.session.id)
+                                }
+                            }
+                        }
+                    }
+                }, openReport = openReport)
             }
         }
         composable("history/report/{sessionId}") { entry ->
@@ -128,11 +150,13 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
                 if (historyModel.state.value.loading) historyModel.refresh()
             }
             val history by historyModel.state.collectAsStateWithLifecycle()
-            val vocabulary = history.sessions.firstOrNull { it.id == id }?.vocabulary.orEmpty()
+            val vocabulary = history.redirectedReport?.takeIf { it.id == id }?.vocabulary
+                ?: history.sessions.firstOrNull { it.id == id }?.vocabulary.orEmpty()
             val model = viewModel { ReportViewModel(launch::serverApi, id) }
             val back: () -> Unit = { nav.popBackStack() }
             ScreenFrame("Report card", onBack = back) {
-                ReportScreen(model, vocabulary, 0, back, exitLabel = "Return to history")
+                ReportScreen(model, vocabulary, 0, back,
+                    exitLabel = "Return to history", loadSessionVocabulary = true)
             }
         }
         composable("settings") {
@@ -145,6 +169,10 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
         composable("practice") {
             var confirmLeave by rememberSaveable { mutableStateOf(false) }
             val active = state.active
+            val leave: () -> Unit = {
+                launch.clearSession()
+                nav.popBackStack()
+            }
             if (active == null) {
                 SessionUnavailable(home)
             } else {
@@ -164,8 +192,8 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
                     androidx.compose.material3.AlertDialog(
                         onDismissRequest = { confirmLeave = false },
                         title = { Text("Leave this practice?") },
-                        text = { Text("This version cannot reopen a practice after leaving.") },
-                        confirmButton = { TextButton(onClick = home) { Text("Leave") } },
+                        text = { Text("You can reopen this unfinished session from History if your server supports resuming sessions.") },
+                        confirmButton = { TextButton(onClick = leave) { Text("Leave") } },
                         dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Keep practicing") } },
                     )
                 }
@@ -191,7 +219,7 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
 private fun SessionUnavailable(home: () -> Unit) {
     ScreenFrame("Session unavailable", onBack = home) {
         Column(Modifier.padding(20.dp)) {
-            Text("This app version cannot reopen an interrupted session.")
+            Text("This session wasn't restored. You can look for it in History.")
             Button(onClick = home) { Text("Return to scenarios") }
         }
     }

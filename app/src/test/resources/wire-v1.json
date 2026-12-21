@@ -76,6 +76,57 @@
       "feedbackSummary": null
     }
   },
+  "sessionDetail": {
+    "session": {
+      "id": "cf8989d2-7b18-4e93-84ea-a217b84b3357",
+      "createdAt": "2026-01-01T00:00:00Z",
+      "updatedAt": "2026-01-01T00:00:01Z",
+      "status": "active",
+      "config": {
+        "scenarioSource": "preset", "scenarioSlug": "cafe-order",
+        "targetLanguageTag": "ko-KR", "uiLanguageTag": "en-US", "difficulty": 4, "interactionStyle": "supportive"
+      },
+      "scenarioTitle": "Ordering Coffee",
+      "openingUtterances": [{"languageTag": "ko-KR", "text": "안녕하세요."}],
+      "openingAudio": [{
+        "id": "fixture-opening",
+        "languageTag": "ko-KR",
+        "mimeType": "audio/wav",
+        "storagePath": "fixture/opening.wav",
+        "source": "generated",
+        "playbackUrl": "/api/audio/fixture/opening.wav"
+      }],
+      "vocabulary": [{
+        "text": "커피",
+        "translation": "coffee",
+        "tokenGlosses": [{"token": "커피", "gloss": "coffee"}]
+      }]
+    },
+    "turns": [{
+      "id": "fixture-turn",
+      "sessionId": "cf8989d2-7b18-4e93-84ea-a217b84b3357",
+      "turnIndex": 1,
+      "createdAt": "2026-01-01T00:00:01Z",
+      "userUtterance": {"languageTag": "ko-KR", "text": "아메리카노 한 잔 주세요."},
+      "userTranslation": {"languageTag": "en-US", "text": "One Americano, please."},
+      "corrections": [{
+        "type": "register", "sourceText": "줘", "replacementText": "주세요", "explanation": "Use polite register."
+      }],
+      "assistantUtterances": [{"languageTag": "ko-KR", "text": "네."}],
+      "assistantAudio": [],
+      "audio": {"userRecording": {
+        "id": "fixture-recording", "languageTag": "ko-KR", "mimeType": "audio/wav",
+        "storagePath": "fixture/turn.wav", "source": "uploaded",
+        "playbackUrl": "/api/audio/fixture/turn.wav", "durationMs": 1000
+      }},
+      "feedbackSummary": {
+        "scores": {"accuracy": 8, "fluency": 7, "pronunciation": null, "appropriateness": 9},
+        "highlights": [],
+        "insight": "Your request was clear.",
+        "practiceDrill": "Try a different drink."
+      }
+    }]
+  },
   "hint": {"hint": {
     "level": 1,
     "kind": "goal",

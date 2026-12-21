@@ -113,6 +113,52 @@ class FluenceApiTest {
         assertEquals("please give me", hint.supportPhrases.single().tokenGlosses.single().gloss)
     }
 
+    @Test fun fetchesGuestSessionDetailWithOpeningTurnsAndVocabulary() {
+        MockWebServer().use { server ->
+            server.enqueue(response("sessionDetail"))
+            val api = FluenceApi(OkHttpClient(), server.url("/base/"))
+            val id = "cf8989d2-7b18-4e93-84ea-a217b84b3357"
+            val detail = runBlocking { api.getSessionDetail(id) }
+            assertEquals(id, detail.session.id)
+            assertEquals("2026-01-01T00:00:00Z", detail.session.createdAt)
+            assertEquals("2026-01-01T00:00:01Z", detail.session.updatedAt)
+            assertEquals(SessionStatus.ACTIVE, detail.session.status)
+            assertEquals("cafe-order", detail.session.config.scenarioSlug)
+            assertEquals("Ordering Coffee", detail.session.scenarioTitle)
+            assertEquals("안녕하세요.", detail.session.openingUtterances.single().text)
+            assertEquals("/api/audio/fixture/opening.wav", detail.session.openingAudio.single().playbackUrl)
+            assertEquals("coffee", detail.session.vocabulary.single().tokenGlosses.single().gloss)
+            val turn = detail.turns.single()
+            assertEquals(1, turn.turnIndex)
+            assertEquals("/api/audio/fixture/turn.wav", turn.audio.userRecording.playbackUrl)
+            assertEquals("주세요", turn.corrections.single().replacementText)
+            assertEquals("Your request was clear.", turn.feedbackSummary?.insight)
+            val request = server.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals("/base/api/sessions/$id", request.path)
+        }
+    }
+
+    @Test fun preservesNotFoundFromSessionDetail() = assertSessionDetailError(
+        response("error").setResponseCode(404), 404, "Session not found.",
+    )
+
+    @Test fun preservesMethodNotAllowedFromOlderSessionDetailHost() = assertSessionDetailError(
+        MockResponse().setResponseCode(405), 405, "Server request failed (HTTP 405).",
+    )
+
+    private fun assertSessionDetailError(response: MockResponse, status: Int, message: String) {
+        MockWebServer().use { server ->
+            server.enqueue(response)
+            val api = FluenceApi(OkHttpClient(), server.url("/"))
+            val error = runBlocking {
+                runCatching { api.getSessionDetail("missing") }.exceptionOrNull() as ApiException
+            }
+            assertEquals(status, error.status)
+            assertEquals(message, error.message)
+        }
+    }
+
     @Test fun validatesAndNormalizesServerUrl() {
         assertEquals("http://localhost:3000/base/", parseServerUrl("http://localhost:3000/base", true).toString())
         assertNull(parseServerUrl("http://localhost:3000", false))

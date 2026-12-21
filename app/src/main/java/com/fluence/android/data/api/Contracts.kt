@@ -67,6 +67,22 @@ data class HistorySession(
 )
 
 @Serializable
+data class SessionDetailResponse(val session: SessionDetail, val turns: List<TurnPayload>)
+
+@Serializable
+data class SessionDetail(
+    val id: String,
+    val createdAt: String,
+    val updatedAt: String,
+    val status: SessionStatus,
+    val config: SessionConfig,
+    val scenarioTitle: String,
+    val openingUtterances: List<Utterance>,
+    val openingAudio: List<AudioAsset>,
+    val vocabulary: List<VocabularyEntry> = emptyList(),
+)
+
+@Serializable
 enum class SessionStatus {
     @SerialName("active") ACTIVE,
     @SerialName("report_pending") REPORT_PENDING,
@@ -74,10 +90,10 @@ enum class SessionStatus {
 }
 
 @Serializable
-data class TurnResponse(val turnPayload: Turn)
+data class TurnResponse(val turnPayload: TurnPayload)
 
 @Serializable
-data class Turn(
+data class TurnPayload(
     val id: String,
     val turnIndex: Int,
     val userUtterance: Utterance,

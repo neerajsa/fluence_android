@@ -22,7 +22,12 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun HistoryScreen(state: HistoryState, retry: () -> Unit, openReport: (String) -> Unit) {
+fun HistoryScreen(
+    state: HistoryState,
+    retry: () -> Unit,
+    resume: (String) -> Unit,
+    openReport: (String) -> Unit,
+) {
     Column(Modifier.fillMaxWidth()) {
         val error = state.error
         when {
@@ -36,6 +41,9 @@ fun HistoryScreen(state: HistoryState, retry: () -> Unit, openReport: (String) -
                 Modifier.padding(16.dp),
             )
         }
+        state.resumeError?.let {
+            Text(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.error)
+        }
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -47,12 +55,18 @@ fun HistoryScreen(state: HistoryState, retry: () -> Unit, openReport: (String) -
                         Text(sessionDate.format(Instant.parse(session.createdAt).atZone(ZoneId.systemDefault())))
                         Text("${session.config.targetLanguageTag} · Level ${session.config.difficulty} · ${session.config.interactionStyle}")
                         when (session.status) {
-                            SessionStatus.ACTIVE -> Text("Unfinished · Reopening is not available")
+                            SessionStatus.ACTIVE -> Text("Unfinished")
                             SessionStatus.REPORT_PENDING -> Text("Report pending")
                             SessionStatus.COMPLETED -> Text("Completed")
                         }
-                        if (session.status != SessionStatus.ACTIVE) {
-                            Button(onClick = { openReport(session.id) }) { Text("View report") }
+                        if (session.status == SessionStatus.ACTIVE) {
+                            Button(onClick = { resume(session.id) }, enabled = state.resumingId == null) {
+                                Text(if (state.resumingId == session.id) "Reopening…" else "Resume session")
+                            }
+                        } else {
+                            Button(onClick = { openReport(session.id) }, enabled = state.resumingId == null) {
+                                Text("View report")
+                            }
                         }
                     }
                 }

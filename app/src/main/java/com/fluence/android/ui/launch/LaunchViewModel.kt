@@ -7,7 +7,9 @@ import com.fluence.android.BuildConfig
 import com.fluence.android.data.api.AccessKeyInterceptor
 import com.fluence.android.data.api.FluenceApi
 import com.fluence.android.data.api.SessionConfig
+import com.fluence.android.data.api.SessionDetailResponse
 import com.fluence.android.data.api.SessionOpening
+import com.fluence.android.data.api.TurnPayload
 import com.fluence.android.data.api.parseServerUrl
 import com.fluence.android.data.api.wireJson
 import com.fluence.android.data.session.GuestCookieJar
@@ -29,6 +31,8 @@ data class ActiveSession(
     val opening: SessionOpening,
     val mediaClient: OkHttpClient,
     val scenario: Scenario?,
+    val initialTurns: List<TurnPayload> = emptyList(),
+    val scenarioTitle: String = scenario?.title ?: "Custom scenario",
 )
 
 data class LaunchState(
@@ -71,17 +75,37 @@ class LaunchViewModel(application: Application) : AndroidViewModel(application) 
         viewModelScope.launch {
             try {
                 val (api, authenticated) = connect()
-                // Media endpoints may redirect to a signed HTTPS URL on a different origin.
-                val media = authenticated.newBuilder().followRedirects(true).followSslRedirects(false).build()
                 val opening = api.launch(config)
-                val scenario = catalog.scenarios.find { it.slug == config.scenarioSlug }
-                mutable.update { it.copy(active = ActiveSession(api, config, opening, media, scenario)) }
+                mutable.update { it.copy(active = activeSession(api, authenticated, config, opening)) }
             } catch (error: IOException) {
                 mutable.update { it.copy(error = error.message ?: "Could not start practice.") }
             } finally {
                 mutable.update { it.copy(loading = false) }
             }
         }
+    }
+
+    fun resume(detail: SessionDetailResponse) {
+        val (api, authenticated) = connect()
+        val session = detail.session
+        val opening = SessionOpening(session.id, session.openingUtterances, session.openingAudio, session.vocabulary)
+        val active = activeSession(api, authenticated, session.config, opening, detail.turns, session.scenarioTitle)
+        mutable.update { it.copy(active = active, error = null) }
+    }
+
+    private fun activeSession(
+        api: FluenceApi,
+        authenticated: OkHttpClient,
+        config: SessionConfig,
+        opening: SessionOpening,
+        initialTurns: List<TurnPayload> = emptyList(),
+        scenarioTitle: String? = null,
+    ): ActiveSession {
+        // Media endpoints may redirect to a signed HTTPS URL on a different origin.
+        val media = authenticated.newBuilder().followRedirects(true).followSslRedirects(false).build()
+        val scenario = catalog.scenarios.find { it.slug == config.scenarioSlug }
+        return ActiveSession(api, config, opening, media, scenario, initialTurns,
+            scenarioTitle ?: scenario?.title ?: "Custom scenario")
     }
 
     fun serverApi(): FluenceApi = connect().first

@@ -9,8 +9,13 @@ import java.io.IOException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
-data class ReportState(val report: Report? = null, val error: String? = null)
+data class ReportState(
+    val report: Report? = null,
+    val error: String? = null,
+    val vocabulary: List<VocabularyEntry>? = null,
+)
 
 class ReportViewModel(private val serverApi: () -> FluenceApi, private val sessionId: String) : ViewModel() {
     private val mutable = MutableStateFlow(ReportState())
@@ -18,7 +23,7 @@ class ReportViewModel(private val serverApi: () -> FluenceApi, private val sessi
 
     suspend fun poll(initialDelayMs: Long) {
         if (mutable.value.report != null) return
-        mutable.value = ReportState()
+        mutable.update { it.copy(error = null) }
         try {
             val api = serverApi()
             var wait = initialDelayMs
@@ -26,15 +31,25 @@ class ReportViewModel(private val serverApi: () -> FluenceApi, private val sessi
                 delay(wait)
                 when (val response = api.report(sessionId)) {
                     is ReportResponse.Completed -> {
-                        mutable.value = ReportState(report = response.report)
+                        mutable.update { it.copy(report = response.report) }
                         return
                     }
                     is ReportResponse.Pending -> wait = response.pollAfterMs.coerceAtLeast(250)
                 }
             }
         } catch (error: IOException) {
-            mutable.value = ReportState(error = error.message ?: "Could not load the report.")
+            mutable.update { it.copy(error = error.message ?: "Could not load the report.") }
         }
+    }
+
+    suspend fun loadVocabulary() {
+        if (mutable.value.vocabulary != null) return
+        val vocabulary = try {
+            serverApi().getSessionDetail(sessionId).session.vocabulary
+        } catch (_: IOException) {
+            return
+        }
+        mutable.update { it.copy(vocabulary = vocabulary) }
     }
 
     suspend fun enrollVocabulary(entry: VocabularyEntry) {
