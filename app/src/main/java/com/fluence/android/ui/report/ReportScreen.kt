@@ -28,6 +28,7 @@ import com.fluence.android.data.api.VocabularyEntry
 import com.fluence.android.ui.GlossedText
 import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.practice.Vocabulary
+import com.fluence.android.ui.review.rememberEnrollment
 
 @Composable
 fun ReportScreen(
@@ -38,6 +39,7 @@ fun ReportScreen(
     exitLabel: String = "Return to scenarios",
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val enrollment = rememberEnrollment(model, model::enrollVocabulary)
     var attempt by remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, model, attempt) {
@@ -78,7 +80,18 @@ fun ReportScreen(
                         GlossedText(it.explanation.text, it.explanation.tokenGlosses)
                     }
                 }
-                if (vocabulary.isNotEmpty()) Section("Session vocabulary") { Vocabulary(vocabulary) }
+                if (vocabulary.isNotEmpty()) Section("Session vocabulary") {
+                    val pending = vocabulary.distinct().count(enrollment::canSave)
+                    val saving = vocabulary.any(enrollment::isSaving)
+                    Button(onClick = { enrollment.save(vocabulary) }, enabled = !saving && pending > 0) {
+                        Text(when {
+                            saving -> "Saving vocabulary…"
+                            pending == 0 -> "Vocabulary saved to review"
+                            else -> "Add $pending to review"
+                        })
+                    }
+                    Vocabulary(vocabulary, enrollment)
+                }
             }
             error != null -> {
                 Text(error, color = MaterialTheme.colorScheme.error)

@@ -49,10 +49,16 @@ import com.fluence.android.media.playback.Playback
 import com.fluence.android.ui.GlossedText
 import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.launch.ActiveSession
+import com.fluence.android.ui.review.EnrollmentActions
+import com.fluence.android.ui.review.SaveToReview
+import com.fluence.android.ui.review.rememberEnrollment
 import okhttp3.OkHttpClient
 
 @Composable
 fun PracticeScreen(session: ActiveSession, model: PracticeViewModel, state: PracticeState, client: OkHttpClient) {
+    val enrollment = rememberEnrollment<VocabularyEntry>(session) {
+        session.api.enrollVocabulary(it, session.opening.sessionId)
+    }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var mediaError by remember { mutableStateOf<String?>(null) }
@@ -110,7 +116,7 @@ fun PracticeScreen(session: ActiveSession, model: PracticeViewModel, state: Prac
                             }
                         }
                     }
-                    if (vocabularyOpen) Vocabulary(session.opening.vocabulary)
+                    if (vocabularyOpen) Vocabulary(session.opening.vocabulary, enrollment)
                 }
             }
             item {
@@ -229,10 +235,13 @@ private fun ConversationCard(
 }
 
 @Composable
-internal fun Vocabulary(entries: List<VocabularyEntry>) {
+internal fun Vocabulary(entries: List<VocabularyEntry>, enrollment: EnrollmentActions<VocabularyEntry>? = null) {
     entries.groupBy { it.category }.forEach { (category, words) ->
         Text(category.replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.titleSmall)
-        words.forEach { GlossedText("${it.text} — ${it.translation}", it.tokenGlosses) }
+        words.forEach {
+            GlossedText("${it.text} — ${it.translation}", it.tokenGlosses)
+            if (enrollment != null) SaveToReview(it, enrollment)
+        }
     }
 }
 

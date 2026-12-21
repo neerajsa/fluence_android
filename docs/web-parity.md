@@ -20,13 +20,14 @@ Review both when the upstream routes or UI change.
 | 30 seconds / 10 turns | V1 | Stop capture by sample count; gate post-limit recording/upload and serialize UI actions. The server remains authoritative. The audited server's count check is not atomic across clients. |
 | Progressive hints | V1 | On-demand goal, ideas, structure, model; support phrases and reset after successful turn. `POST /api/sessions/{id}/hint`. |
 | Per-turn feedback and pronunciation | V1 | Request on demand and render scores, highlights, insight, drill, replay and any server-supplied audio assessment. `POST /api/turns/{id}/feedback`. WAV is compatible with the server's pronunciation input gate; no live AI verification. |
-| Vocabulary | Partial | Show grouped bilingual session vocabulary during practice and on the report. SRS enrollment actions are later. |
+| Vocabulary | V1 | Show grouped bilingual session vocabulary; save individual entries from practice or a report, or add the whole pack from the report. `POST /api/review/items` enrolls idempotently with the session ID and original token glosses. |
 | Reports | V1 | `POST /api/sessions/{id}/complete`, poll `GET /api/report/{id}` while visible, render score/rubric, strengths, growth areas, next steps and examples. |
 | Host and identity | V1 | Editable persistent base URL and optional encrypted per-origin access key. Persistent, host-scoped `fluence_guest_id` respects path, expiry and Secure. Guest identity is not authentication; keep the host private and use HTTPS outside local mock. |
 | Session history | Available | `GET /api/sessions` lists the current guest's sessions in server order. Open pending or completed report cards via `GET /api/report/{id}`, without completing the session again. Unfinished sessions are listed but cannot be reopened. |
 | Unfinished session reopen and streaks | Later | Reopening needs a guest-scoped, Zod-backed `GET /api/sessions/{id}` exposing the session status/configuration, opening utterances and audio, vocabulary, and turns ordered by turn index. Streaks are not included in the current history API. |
 | Gloss and romanization | Partial | Tap a word to see its server-provided gloss in conversation, hints, session vocabulary, and reports. Text without a supplied gloss stays plain; Android does not generate glosses or romanization. |
-| Mistake log and SRS | Later | Use existing mistake/review routes; backend owns promotion, schedules and retention. |
+| Vocabulary review (Leitner SRS) | V1 | Load the due batch and counts with `GET /api/review/queue`. Reveal vocabulary meanings or mistake corrections, then send Again/Good to `POST /api/review/items/{id}/grade`. Show the box and interval returned by the server; do not schedule on-device. |
+| Mistake log | V1 | List recurring corrections, their frequency, explanations and most recent report with `GET /api/mistakes`. Add a mistake to SRS with `POST /api/mistakes/{id}/review`. The server owns mistake promotion and retention. |
 | Lesson mode | Pending upstream | Add optional warm-up and refresher surfaces after the settled server routes and feature availability ship. Android must not implement lesson or refresher generation. |
 | Realtime conversation | Planned upstream | Separate mode after the web media/session contract ships. Keep token issuance, budgets and post-session processing on the server. |
 
