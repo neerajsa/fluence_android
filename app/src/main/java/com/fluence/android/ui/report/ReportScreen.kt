@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.fluence.android.data.api.DisplayText
 import com.fluence.android.data.api.VocabularyEntry
+import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.practice.Vocabulary
 
 @Composable
@@ -48,13 +49,15 @@ fun ReportScreen(model: ReportViewModel, vocabulary: List<VocabularyEntry>, init
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(report.overall.label, style = MaterialTheme.typography.titleLarge)
-                        Text("${report.overall.score} / 100", style = MaterialTheme.typography.displaySmall)
+                        Text("${formatScore(report.overall.score, decimalPlaces = 0)} / 100",
+                            style = MaterialTheme.typography.displaySmall)
                         Text(report.overall.summary.text)
                     }
                 }
                 if (report.rubric.isNotEmpty()) Section("Rubric") {
                     report.rubric.forEach {
-                        Text("${it.category} · ${it.score} / 100", style = MaterialTheme.typography.titleSmall)
+                        Text("${it.category} · ${formatScore(it.score, decimalPlaces = 0)} / 100",
+                            style = MaterialTheme.typography.titleSmall)
                         Text(it.rationale.text)
                     }
                 }

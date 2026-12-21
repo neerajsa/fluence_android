@@ -46,6 +46,7 @@ import com.fluence.android.data.api.Utterance
 import com.fluence.android.data.api.VocabularyEntry
 import com.fluence.android.media.capture.MAX_RECORDING_SECONDS
 import com.fluence.android.media.playback.Playback
+import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.launch.ActiveSession
 import okhttp3.OkHttpClient
 
@@ -251,13 +252,13 @@ private fun FeedbackDialog(
                 val scores = feedback.scores
                 listOf("Accuracy" to scores.accuracy, "Fluency" to scores.fluency,
                     "Pronunciation (transcript)" to scores.pronunciation, "Appropriateness" to scores.appropriateness)
-                    .forEach { (name, score) -> Text("$name: ${score?.let { "$it / 10" } ?: "Not scored"}") }
+                    .forEach { (name, score) -> Text("$name: ${score?.let { "${formatScore(it)} / 10" } ?: "Not scored"}") }
                 Text("Coaching insight", style = MaterialTheme.typography.titleSmall)
                 Text(feedback.insight)
                 Text("Practice drill", style = MaterialTheme.typography.titleSmall)
                 Text(feedback.practiceDrill)
                 feedback.highlights.forEach {
-                    Text("${it.label} · ${it.score} / 10", style = MaterialTheme.typography.titleSmall)
+                    Text("${it.label} · ${formatScore(it.score)} / 10", style = MaterialTheme.typography.titleSmall)
                     Text(it.detail)
                 }
                 feedback.listenUrl?.let { url ->
@@ -269,7 +270,7 @@ private fun FeedbackDialog(
                 if (pronunciation == null) Text("Audio assessment unavailable.")
                 else {
                     Text(pronunciation.overallImpression.replace('_', ' '))
-                    pronunciation.approximateScore?.let { Text("Approximate score: $it / 10") }
+                    pronunciation.approximateScore?.let { Text("Approximate score: ${formatScore(it)} / 10") }
                     pronunciation.flaggedSounds.forEach { Text("${it.text}: ${it.issue}") }
                     Text(pronunciation.coachingNote)
                 }
