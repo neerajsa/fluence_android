@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.fluence.android.data.api.ApiException
 import com.fluence.android.data.api.Feedback
 import com.fluence.android.data.api.HintResponse
-import com.fluence.android.data.api.Turn
+import com.fluence.android.data.api.TurnPayload
 import com.fluence.android.media.capture.WavClip
 import com.fluence.android.media.capture.WavRecorder
 import com.fluence.android.ui.launch.ActiveSession
@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 const val MAX_TURNS = 10
 
 data class PracticeState(
-    val turns: List<Turn> = emptyList(),
+    val turns: List<TurnPayload> = emptyList(),
     val hint: HintResponse? = null,
     val recording: Boolean = false,
     val elapsed: Int = 0,
@@ -36,7 +36,7 @@ data class PracticeState(
 }
 
 class PracticeViewModel(private val session: ActiveSession) : ViewModel() {
-    private val mutable = MutableStateFlow(PracticeState())
+    private val mutable = MutableStateFlow(PracticeState(turns = session.initialTurns))
     val state = mutable.asStateFlow()
     private val sessionId = session.opening.sessionId
     @Volatile private var recorder: WavRecorder? = null
@@ -118,7 +118,7 @@ class PracticeViewModel(private val session: ActiveSession) : ViewModel() {
         }
     }
 
-    fun feedback(turn: Turn) = action {
+    fun feedback(turn: TurnPayload) = action {
         val feedback = turn.feedbackSummary ?: session.api.feedback(turn.id)
         mutable.update { current ->
             current.copy(feedbackTurnId = turn.id, feedback = feedback,

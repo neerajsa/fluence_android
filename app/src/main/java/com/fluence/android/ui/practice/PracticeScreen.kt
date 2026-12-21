@@ -103,7 +103,7 @@ fun PracticeScreen(session: ActiveSession, model: PracticeViewModel, state: Prac
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(scenario?.title ?: "Custom scenario", style = MaterialTheme.typography.headlineSmall)
+                    Text(session.scenarioTitle, style = MaterialTheme.typography.headlineSmall)
                     Text("${scenario?.partnerRole ?: "Conversation partner"} · Level ${session.config.difficulty} · ${session.config.interactionStyle}")
                     Text(scenario?.openingGuidance ?: session.config.customScenarioText.orEmpty())
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
