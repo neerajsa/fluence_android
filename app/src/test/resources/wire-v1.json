@@ -9,8 +9,49 @@
   },
   "launch": {
     "sessionId": "fixture-session",
-    "assistantOpeningUtterances": [{"languageTag": "ko-KR", "text": "안녕하세요."}],
+    "assistantOpeningUtterances": [{
+      "languageTag": "ko-KR",
+      "text": "안녕하세요.",
+      "tokenGlosses": [{"token": "안녕하세요", "gloss": "hello"}]
+    }],
     "assistantAudio": []
+  },
+  "history": {
+    "sessions": [
+      {
+        "id": "second-session",
+        "guestId": "fixture-guest",
+        "scenarioTitle": "Airport Trip",
+        "status": "active",
+        "createdAt": "2026-01-02T00:00:00Z",
+        "updatedAt": "2026-01-02T00:00:00Z",
+        "config": {
+          "scenarioSource": "preset", "scenarioSlug": "airport-check-in",
+          "targetLanguageTag": "ko-KR", "uiLanguageTag": "en-US", "difficulty": 4, "interactionStyle": "supportive"
+        },
+        "openingUtterances": [{"languageTag": "ko-KR", "text": "안녕하세요."}],
+        "openingAudio": []
+      },
+      {
+        "id": "fixture-session",
+        "guestId": "fixture-guest",
+        "scenarioTitle": "Ordering Coffee",
+        "status": "completed",
+        "createdAt": "2026-01-01T00:00:00Z",
+        "updatedAt": "2026-01-01T00:00:01Z",
+        "config": {
+          "scenarioSource": "preset", "scenarioSlug": "cafe-order",
+          "targetLanguageTag": "ko-KR", "uiLanguageTag": "en-US", "difficulty": 4, "interactionStyle": "supportive"
+        },
+        "openingUtterances": [{"languageTag": "ko-KR", "text": "안녕하세요."}],
+        "openingAudio": [],
+        "vocabulary": [{
+          "text": "커피",
+          "translation": "coffee",
+          "tokenGlosses": [{"token": "커피", "gloss": "coffee"}]
+        }]
+      }
+    ]
   },
   "turn": {
     "turnPayload": {
@@ -35,7 +76,14 @@
       "feedbackSummary": null
     }
   },
-  "hint": {"hint": {"level": 1, "kind": "goal", "title": "Order a drink", "content": "Name your drink."}, "hasMore": true},
+  "hint": {"hint": {
+    "level": 1,
+    "kind": "goal",
+    "title": "Order a drink",
+    "content": "Try 커피.",
+    "contentTokenGlosses": [{"token": "커피", "gloss": "coffee"}],
+    "supportPhrases": [{"text": "커피 주세요.", "tokenGlosses": [{"token": "주세요", "gloss": "please give me"}]}]
+  }, "hasMore": true},
   "feedback": {
     "scores": {"accuracy": 8, "fluency": 7, "pronunciation": null, "appropriateness": 9},
     "highlights": [{"label": "Register", "score": 9, "detail": "Polite request."}],
@@ -54,7 +102,11 @@
       "strengths": [{"text": "Polite register."}],
       "growthAreas": [{"text": "Vary the order."}],
       "nextSteps": [{"text": "Ask for a recommendation."}],
-      "sessionExamples": []
+      "sessionExamples": [{
+        "original": {"text": "커피."},
+        "improved": {"text": "커피 주세요.", "tokenGlosses": [{"token": "주세요", "gloss": "please give me"}]},
+        "explanation": {"text": "Make a polite request."}
+      }]
     }
   },
   "error": {"error": "Session not found."}

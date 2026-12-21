@@ -46,6 +46,7 @@ import com.fluence.android.data.api.Utterance
 import com.fluence.android.data.api.VocabularyEntry
 import com.fluence.android.media.capture.MAX_RECORDING_SECONDS
 import com.fluence.android.media.playback.Playback
+import com.fluence.android.ui.GlossedText
 import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.launch.ActiveSession
 import okhttp3.OkHttpClient
@@ -138,8 +139,8 @@ fun PracticeScreen(session: ActiveSession, model: PracticeViewModel, state: Prac
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Hint ${hint.level} of 4 · ${hint.kind}", style = MaterialTheme.typography.labelLarge)
                             Text(hint.title, style = MaterialTheme.typography.titleMedium)
-                            Text(hint.content)
-                            hint.supportPhrases.forEach { Text(it.text) }
+                            GlossedText(hint.content, hint.contentTokenGlosses)
+                            hint.supportPhrases.forEach { GlossedText(it.text, it.tokenGlosses) }
                         }
                     }
                 }
@@ -211,8 +212,8 @@ private fun ConversationCard(
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp)) {
             Text(label, style = MaterialTheme.typography.labelLarge)
-            (spoken.ifEmpty { translation }).forEach { Text(it.text, style = MaterialTheme.typography.bodyLarge) }
-            if (translated && spoken.isNotEmpty()) translation.forEach { Text(it.text) }
+            (spoken.ifEmpty { translation }).forEach { GlossedText(it.text, it.tokenGlosses) }
+            if (translated && spoken.isNotEmpty()) translation.forEach { GlossedText(it.text, it.tokenGlosses) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (spoken.isNotEmpty() && translation.isNotEmpty()) {
                     TextButton(onClick = { translated = !translated }) {
@@ -231,7 +232,7 @@ private fun ConversationCard(
 internal fun Vocabulary(entries: List<VocabularyEntry>) {
     entries.groupBy { it.category }.forEach { (category, words) ->
         Text(category.replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.titleSmall)
-        words.forEach { Text("${it.text} — ${it.translation}") }
+        words.forEach { GlossedText("${it.text} — ${it.translation}", it.tokenGlosses) }
     }
 }
 

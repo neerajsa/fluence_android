@@ -79,6 +79,40 @@ class FluenceApiTest {
         }
     }
 
+    @Test fun opensACompletedReportFromTheServerHistory() {
+        MockWebServer().use { server ->
+            server.enqueue(response("history"))
+            server.enqueue(response("completed"))
+            val api = FluenceApi(OkHttpClient(), server.url("/base/"))
+            runBlocking {
+                val sessions = api.listSessions().sessions
+                assertEquals(listOf(SessionStatus.ACTIVE, SessionStatus.COMPLETED), sessions.map { it.status })
+                val completed = sessions.last()
+                assertEquals("Ordering Coffee", completed.scenarioTitle)
+                assertEquals("2026-01-01T00:00:00Z", completed.createdAt)
+                assertEquals("coffee", completed.vocabulary.single().tokenGlosses.single().gloss)
+                val report = api.report(completed.id) as ReportResponse.Completed
+                assertEquals("please give me", report.report.sessionExamples.single().improved.tokenGlosses.single().gloss)
+            }
+            val history = server.takeRequest()
+            assertEquals("GET", history.method)
+            assertEquals("/base/api/sessions", history.path)
+            val report = server.takeRequest()
+            assertEquals("GET", report.method)
+            assertEquals("/base/api/report/fixture-session", report.path)
+        }
+    }
+
+    @Test fun decodesGlossesAndKeepsUnglossedTextUsable() {
+        val opening = fixture<SessionOpening>("launch").assistantOpeningUtterances.single()
+        assertEquals(listOf(TokenGloss("안녕하세요", "hello")), opening.tokenGlosses)
+        val turn = fixture<TurnResponse>("turn").turnPayload
+        assertTrue(turn.userUtterance.tokenGlosses.isEmpty())
+        val hint = fixture<HintResponse>("hint").hint
+        assertEquals("coffee", hint.contentTokenGlosses.single().gloss)
+        assertEquals("please give me", hint.supportPhrases.single().tokenGlosses.single().gloss)
+    }
+
     @Test fun validatesAndNormalizesServerUrl() {
         assertEquals("http://localhost:3000/base/", parseServerUrl("http://localhost:3000/base", true).toString())
         assertNull(parseServerUrl("http://localhost:3000", false))

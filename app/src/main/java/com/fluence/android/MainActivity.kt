@@ -1,5 +1,6 @@
 package com.fluence.android
 
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -33,11 +34,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.fluence.android.ui.history.HistoryScreen
+import com.fluence.android.ui.history.HistoryViewModel
 import com.fluence.android.ui.launch.LaunchScreen
 import com.fluence.android.ui.launch.LaunchViewModel
 import com.fluence.android.ui.practice.PracticeScreen
@@ -74,8 +78,35 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
                 if (state.active != null) nav.navigate("practice")
             }
             ScreenFrame("Fluence", action = {
+                TextButton(enabled = !state.loading, onClick = { nav.navigate("history") }) { Text("History") }
                 TextButton(enabled = !state.loading, onClick = { nav.navigate("settings") }) { Text("Settings") }
             }) { LaunchScreen(state, launch::launch) }
+        }
+        composable("history") {
+            val model = viewModel { HistoryViewModel(launch::serverApi) }
+            val history by model.state.collectAsStateWithLifecycle()
+            LifecycleResumeEffect(model) {
+                model.refresh()
+                onPauseOrDispose {}
+            }
+            ScreenFrame("Session history", onBack = { nav.popBackStack() }) {
+                HistoryScreen(history, model::refresh) { id -> nav.navigate("history/report/${Uri.encode(id)}") }
+            }
+        }
+        composable("history/report/{sessionId}") { entry ->
+            val id = checkNotNull(entry.arguments?.getString("sessionId"))
+            val historyEntry = remember(entry) { nav.getBackStackEntry("history") }
+            val historyModel = viewModel(historyEntry) { HistoryViewModel(launch::serverApi) }
+            LaunchedEffect(historyModel) {
+                if (historyModel.state.value.loading) historyModel.refresh()
+            }
+            val history by historyModel.state.collectAsStateWithLifecycle()
+            val vocabulary = history.sessions.firstOrNull { it.id == id }?.vocabulary.orEmpty()
+            val model = viewModel { ReportViewModel(launch::serverApi, id) }
+            val back: () -> Unit = { nav.popBackStack() }
+            ScreenFrame("Report card", onBack = back) {
+                ReportScreen(model, vocabulary, 0, back, exitLabel = "Return to history")
+            }
         }
         composable("settings") {
             ScreenFrame("Server settings", onBack = { nav.popBackStack() }) {
@@ -119,7 +150,7 @@ private fun FluenceApp(launch: LaunchViewModel = viewModel()) {
             if (active == null) {
                 SessionUnavailable(home)
             } else {
-                val model = viewModel { ReportViewModel(active) }
+                val model = viewModel { ReportViewModel({ active.api }, active.opening.sessionId) }
                 ScreenFrame("Report card", onBack = home) {
                     ReportScreen(model, active.opening.vocabulary,
                         entry.arguments?.getString("delay")?.toLongOrNull() ?: 1000L, home)

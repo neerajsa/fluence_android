@@ -25,11 +25,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.fluence.android.data.api.DisplayText
 import com.fluence.android.data.api.VocabularyEntry
+import com.fluence.android.ui.GlossedText
 import com.fluence.android.ui.formatScore
 import com.fluence.android.ui.practice.Vocabulary
 
 @Composable
-fun ReportScreen(model: ReportViewModel, vocabulary: List<VocabularyEntry>, initialDelay: Long, home: () -> Unit) {
+fun ReportScreen(
+    model: ReportViewModel,
+    vocabulary: List<VocabularyEntry>,
+    initialDelay: Long,
+    home: () -> Unit,
+    exitLabel: String = "Return to scenarios",
+) {
     val state by model.state.collectAsStateWithLifecycle()
     var attempt by remember { mutableIntStateOf(0) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -51,14 +58,14 @@ fun ReportScreen(model: ReportViewModel, vocabulary: List<VocabularyEntry>, init
                         Text(report.overall.label, style = MaterialTheme.typography.titleLarge)
                         Text("${formatScore(report.overall.score, decimalPlaces = 0)} / 100",
                             style = MaterialTheme.typography.displaySmall)
-                        Text(report.overall.summary.text)
+                        GlossedText(report.overall.summary.text, report.overall.summary.tokenGlosses)
                     }
                 }
                 if (report.rubric.isNotEmpty()) Section("Rubric") {
                     report.rubric.forEach {
                         Text("${it.category} · ${formatScore(it.score, decimalPlaces = 0)} / 100",
                             style = MaterialTheme.typography.titleSmall)
-                        Text(it.rationale.text)
+                        GlossedText(it.rationale.text, it.rationale.tokenGlosses)
                     }
                 }
                 Points("Strengths", report.strengths)
@@ -66,8 +73,9 @@ fun ReportScreen(model: ReportViewModel, vocabulary: List<VocabularyEntry>, init
                 Points("Next steps", report.nextSteps)
                 if (report.sessionExamples.isNotEmpty()) Section("Session examples") {
                     report.sessionExamples.forEach {
-                        Text("${it.original.text} → ${it.improved.text}", style = MaterialTheme.typography.titleSmall)
-                        Text(it.explanation.text)
+                        GlossedText(it.original.text, it.original.tokenGlosses, MaterialTheme.typography.titleSmall)
+                        GlossedText("→ ${it.improved.text}", it.improved.tokenGlosses, MaterialTheme.typography.titleSmall)
+                        GlossedText(it.explanation.text, it.explanation.tokenGlosses)
                     }
                 }
                 if (vocabulary.isNotEmpty()) Section("Session vocabulary") { Vocabulary(vocabulary) }
@@ -81,13 +89,13 @@ fun ReportScreen(model: ReportViewModel, vocabulary: List<VocabularyEntry>, init
                 Text("Preparing your report…", style = MaterialTheme.typography.titleMedium)
             }
         }
-        Button(onClick = home) { Text("Return to scenarios") }
+        Button(onClick = home) { Text(exitLabel) }
     }
 }
 
 @Composable
 private fun Points(title: String, points: List<DisplayText>) = Section(title) {
-    points.forEach { Text("• ${it.text}") }
+    points.forEach { GlossedText("• ${it.text}", it.tokenGlosses) }
 }
 
 @Composable
