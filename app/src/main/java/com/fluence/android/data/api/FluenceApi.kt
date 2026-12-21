@@ -2,6 +2,7 @@ package com.fluence.android.data.api
 
 import com.fluence.android.media.capture.WavClip
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -9,6 +10,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.encodeToString
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.ConnectionPool
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -28,7 +30,12 @@ fun parseServerUrl(value: String, allowHttp: Boolean): HttpUrl? =
     }?.let { if (it.encodedPath.endsWith("/")) it else it.newBuilder().addPathSegment("").build() }
 
 @OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
-class FluenceApi(private val client: OkHttpClient, private val base: HttpUrl) {
+class FluenceApi(client: OkHttpClient, private val base: HttpUrl) {
+    // Avoid reusing idle HTTP/1 sockets closed by the local Next.js host during capture.
+    private val client = if (base.isHttps) client else client.newBuilder()
+        .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
+        .build()
+
     suspend fun launch(config: SessionConfig): SessionOpening {
         // Optional Zod strings accept omission, not JSON null.
         val requestJson = kotlinx.serialization.json.Json(wireJson) { explicitNulls = false }

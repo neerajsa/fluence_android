@@ -53,6 +53,7 @@ class FluenceApiTest {
             assertTrue(config.contains("\"scenarioSlug\":\"cafe-order\""))
             assertFalse(config.contains("customScenarioText"))
             val turn = server.takeRequest()
+            assertEquals(0, turn.sequenceNumber)
             assertEquals("/base/api/sessions/fixture-session/turns", turn.path)
             assertTrue(turn.getHeader("Content-Type").orEmpty().startsWith("multipart/form-data;"))
             val body = turn.body.readUtf8()
