@@ -33,13 +33,45 @@ data class SessionOpening(
 )
 
 @Serializable
-data class Utterance(val languageTag: String, val text: String)
+data class Utterance(
+    val languageTag: String,
+    val text: String,
+    val tokenGlosses: List<TokenGloss> = emptyList(),
+)
+
+@Serializable
+data class TokenGloss(val token: String, val gloss: String)
 
 @Serializable
 data class AudioAsset(val playbackUrl: String? = null)
 
 @Serializable
-data class VocabularyEntry(val text: String, val translation: String, val category: String = "phrase")
+data class VocabularyEntry(
+    val text: String,
+    val translation: String,
+    val category: String = "phrase",
+    val tokenGlosses: List<TokenGloss> = emptyList(),
+)
+
+@Serializable
+data class SessionListResponse(val sessions: List<HistorySession>)
+
+@Serializable
+data class HistorySession(
+    val id: String,
+    val scenarioTitle: String,
+    val createdAt: String,
+    val status: SessionStatus,
+    val config: SessionConfig,
+    val vocabulary: List<VocabularyEntry> = emptyList(),
+)
+
+@Serializable
+enum class SessionStatus {
+    @SerialName("active") ACTIVE,
+    @SerialName("report_pending") REPORT_PENDING,
+    @SerialName("completed") COMPLETED,
+}
 
 @Serializable
 data class TurnResponse(val turnPayload: Turn)
@@ -76,10 +108,11 @@ data class Hint(
     val title: String,
     val content: String,
     val supportPhrases: List<DisplayText> = emptyList(),
+    val contentTokenGlosses: List<TokenGloss> = emptyList(),
 )
 
 @Serializable
-data class DisplayText(val text: String)
+data class DisplayText(val text: String, val tokenGlosses: List<TokenGloss> = emptyList())
 
 @Serializable
 data class Feedback(

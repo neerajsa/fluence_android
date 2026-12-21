@@ -23,8 +23,9 @@ Review both when the upstream routes or UI change.
 | Vocabulary | Partial | Show grouped bilingual session vocabulary during practice and on the report. SRS enrollment actions are later. |
 | Reports | V1 | `POST /api/sessions/{id}/complete`, poll `GET /api/report/{id}` while visible, render score/rubric, strengths, growth areas, next steps and examples. |
 | Host and identity | V1 | Editable persistent base URL and optional encrypted per-origin access key. Persistent, host-scoped `fluence_guest_id` respects path, expiry and Secure. Guest identity is not authentication; keep the host private and use HTTPS outside local mock. |
-| Session reopen, history, and streaks | Later | History can use `GET /api/sessions`; reopening requires a new Zod-backed `GET /api/sessions/{id}` returning session and ordered turns. No web changes in V1; have Neeraj review that endpoint separately. No practice/report re-entry after process death. |
-| Gloss and romanization | Later | Tap-accessible token details across conversation, hint, vocabulary and reports. |
+| Session history | Available | `GET /api/sessions` lists the current guest's sessions in server order. Open pending or completed report cards via `GET /api/report/{id}`, without completing the session again. Unfinished sessions are listed but cannot be reopened. |
+| Unfinished session reopen and streaks | Later | Reopening needs a guest-scoped, Zod-backed `GET /api/sessions/{id}` exposing the session status/configuration, opening utterances and audio, vocabulary, and turns ordered by turn index. Streaks are not included in the current history API. |
+| Gloss and romanization | Partial | Tap a word to see its server-provided gloss in conversation, hints, session vocabulary, and reports. Text without a supplied gloss stays plain; Android does not generate glosses or romanization. |
 | Mistake log and SRS | Later | Use existing mistake/review routes; backend owns promotion, schedules and retention. |
 | Lesson mode | Pending upstream | Add optional warm-up and refresher surfaces after the settled server routes and feature availability ship. Android must not implement lesson or refresher generation. |
 | Realtime conversation | Planned upstream | Separate mode after the web media/session contract ships. Keep token issuance, budgets and post-session processing on the server. |

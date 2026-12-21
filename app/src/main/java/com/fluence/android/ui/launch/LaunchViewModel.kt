@@ -67,21 +67,12 @@ class LaunchViewModel(application: Application) : AndroidViewModel(application) 
 
     fun launch(config: SessionConfig) {
         if (mutable.value.loading || mutable.value.active != null) return
-        val base = parseServerUrl(mutable.value.address, BuildConfig.DEBUG) ?: run {
-            mutable.update { it.copy(error = "Set a valid server address in Settings first.") }
-            return
-        }
-        val key = runCatching { settings.accessKey(base) }.getOrElse {
-            mutable.update { it.copy(error = "Could not read the access key. Enter it again in Settings.") }
-            return
-        }
-        val authenticated = client.newBuilder().addNetworkInterceptor(AccessKeyInterceptor(base, key)).build()
-        val api = FluenceApi(authenticated, base)
-        // Media endpoints may redirect to a signed HTTPS URL on a different origin.
-        val media = authenticated.newBuilder().followRedirects(true).followSslRedirects(false).build()
         mutable.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
             try {
+                val (api, authenticated) = connect()
+                // Media endpoints may redirect to a signed HTTPS URL on a different origin.
+                val media = authenticated.newBuilder().followRedirects(true).followSslRedirects(false).build()
                 val opening = api.launch(config)
                 val scenario = catalog.scenarios.find { it.slug == config.scenarioSlug }
                 mutable.update { it.copy(active = ActiveSession(api, config, opening, media, scenario)) }
@@ -91,6 +82,18 @@ class LaunchViewModel(application: Application) : AndroidViewModel(application) 
                 mutable.update { it.copy(loading = false) }
             }
         }
+    }
+
+    fun serverApi(): FluenceApi = connect().first
+
+    private fun connect(): Pair<FluenceApi, OkHttpClient> {
+        val base = parseServerUrl(mutable.value.address, BuildConfig.DEBUG)
+            ?: throw IOException("Set a valid server address in Settings first.")
+        val key = runCatching { settings.accessKey(base) }.getOrElse {
+            throw IOException("Could not read the access key. Enter it again in Settings.", it)
+        }
+        val authenticated = client.newBuilder().addNetworkInterceptor(AccessKeyInterceptor(base, key)).build()
+        return FluenceApi(authenticated, base) to authenticated
     }
 
     fun clearSession() { mutable.update { it.copy(active = null, error = null) } }
