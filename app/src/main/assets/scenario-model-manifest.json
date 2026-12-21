@@ -1,0 +1,35 @@
+{
+  "webRevision": "5417826789cf8bf670d59d19fd5673714313bbc5",
+  "scenarios": [
+    {
+      "slug": "cafe-order",
+      "title": "Cafe order",
+      "description": "Order a drink, adjust the order, and ask one follow-up question naturally.",
+      "partnerRole": "Barista",
+      "openingGuidance": "Start with a brief greeting and place a simple order.",
+      "tags": ["food", "everyday", "service"],
+      "recommendedDifficulty": [1, 5]
+    },
+    {
+      "slug": "airport-check-in",
+      "title": "Airport check-in",
+      "description": "Explain a travel need, answer the agent, and handle one unexpected issue.",
+      "partnerRole": "Check-in agent",
+      "openingGuidance": "Start by greeting the agent and stating your check-in need.",
+      "tags": ["travel", "logistics", "formal"],
+      "recommendedDifficulty": [3, 7]
+    },
+    {
+      "slug": "clinic-visit",
+      "title": "Clinic visit",
+      "description": "Describe symptoms clearly, answer follow-up questions, and confirm next steps.",
+      "partnerRole": "Clinic staff",
+      "openingGuidance": "Start with a polite greeting and one clear symptom or request.",
+      "tags": ["health", "practical", "formal"],
+      "recommendedDifficulty": [4, 8]
+    }
+  ],
+  "textModels": ["gpt-5.4-nano", "gpt-5.6-luna"],
+  "speechModels": ["gpt-4o-mini-transcribe", "gpt-4o-transcribe"],
+  "voiceModels": ["gpt-4o-mini-tts", "tts-1-hd"]
+}

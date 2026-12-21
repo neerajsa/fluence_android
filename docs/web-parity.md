@@ -1,0 +1,34 @@
+# Fluence web parity
+
+Baseline: [fluence main at 5417826](https://github.com/neerajsa/fluence/tree/5417826789cf8bf670d59d19fd5673714313bbc5).
+The Android :app module uses Compose Navigation, ViewModels/StateFlow, OkHttp,
+kotlinx.serialization, and Media3. Next.js owns AI, lifecycle/retention, reports,
+history, review scheduling, and persistence. The app holds transient practice
+state; it does not call OpenAI or Supabase directly.
+
+The bundled [launch manifest](../app/src/main/assets/scenario-model-manifest.json)
+mirrors the audited web catalog and offered models until there is a bootstrap
+API. The [wire fixture](../app/src/test/resources/wire-v1.json) is synthetic,
+validated against the baseline web Zod contracts, and exercised by JVM tests.
+Review both when the upstream routes or UI change.
+
+| Feature | Status | Web/API mapping and scope |
+| --- | --- | --- |
+| Catalog and launch | V1 | Cafe, airport, clinic, or custom; difficulty 1–10, model controls, English/Korean defaults. `POST /api/sessions`. Sends supportive by default like the current web form; strict/chaos still exist in the schema but the web picker was removed. |
+| Practice transcript | V1 | Opening and each voice exchange, scenario details, translation toggles, corrections and request errors. `POST /api/sessions/{id}/turns`. No typed submission. No automatic replay of an ambiguous upload. |
+| Voice and playback | V1 | Foreground 16 kHz mono PCM WAV; pending clip stays in memory until sent or discarded. Media3 plays local preview and returned assistant/learner assets at 1×, 0.75×, or 0.5×. Server lifecycle can expire retained audio. |
+| 30 seconds / 10 turns | V1 | Stop capture by sample count; gate post-limit recording/upload and serialize UI actions. The server remains authoritative. The audited server's count check is not atomic across clients. |
+| Progressive hints | V1 | On-demand goal, ideas, structure, model; support phrases and reset after successful turn. `POST /api/sessions/{id}/hint`. |
+| Per-turn feedback and pronunciation | V1 | Request on demand and render scores, highlights, insight, drill, replay and any server-supplied audio assessment. `POST /api/turns/{id}/feedback`. WAV is compatible with the server's pronunciation input gate; no live AI verification. |
+| Vocabulary | Partial | Show grouped bilingual session vocabulary during practice and on the report. SRS enrollment actions are later. |
+| Reports | V1 | `POST /api/sessions/{id}/complete`, poll `GET /api/report/{id}` while visible, render score/rubric, strengths, growth areas, next steps and examples. |
+| Host and identity | V1 | Editable persistent base URL and optional encrypted per-origin access key. Persistent, host-scoped `fluence_guest_id` respects path, expiry and Secure. Guest identity is not authentication; keep the host private and use HTTPS outside local mock. |
+| Session reopen, history, and streaks | Later | History can use `GET /api/sessions`; reopening requires a new Zod-backed `GET /api/sessions/{id}` returning session and ordered turns. No web changes in V1; have Neeraj review that endpoint separately. No practice/report re-entry after process death. |
+| Gloss and romanization | Later | Tap-accessible token details across conversation, hint, vocabulary and reports. |
+| Mistake log and SRS | Later | Use existing mistake/review routes; backend owns promotion, schedules and retention. |
+| Lesson mode | Pending upstream | Add optional warm-up and refresher surfaces after the settled server routes and feature availability ship. Android must not implement lesson or refresher generation. |
+| Realtime conversation | Planned upstream | Separate mode after the web media/session contract ships. Keep token issuance, budgets and post-session processing on the server. |
+
+Physical-device follow-up: verify permission denial, audio routes and interruptions,
+and a trusted HTTPS deployment with its access-key middleware. Emulator capture
+against mock does not validate live transcription or pronunciation quality.
